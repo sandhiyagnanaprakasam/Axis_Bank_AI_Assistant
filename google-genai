@@ -1,0 +1,29 @@
+import time
+from google import genai
+from google.genai import types
+from google.genai import errors
+
+def generate_answer(client, model, prompt):
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt
+            )
+            return response.text
+
+        except errors.APIError as e:
+            if e.code in [429, 500, 502, 503, 504]:
+                if attempt < 2:
+                    wait_time = 2 ** attempt
+                    time.sleep(wait_time)
+                else:
+                    return (
+                        "The AI service is temporarily busy. "
+                        "Please try again in a few minutes."
+                    )
+            else:
+                return f"API Error: {e}"
+
+    return "Unable to generate a response."
+
